@@ -250,3 +250,11 @@ button.cal-d.on i { color: #fff; }
 .choice.menu .price-l { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--blue);
   font-size: 13px; font-weight: 700; line-height: 1.5; }
 .choice.menu .chev { flex: none; margin-left: -4px; }
+
+/* ---------- カレンダーのスワイプ（marker: lifeplus-cal-swipe-v1） ---------- */
+.cal-grid { touch-action: pan-y; }
+.cal-grid.sl-in-r { animation: calInR .22s ease-out; }
+.cal-grid.sl-in-l { animation: calInL .22s ease-out; }
+@keyframes calInR { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes calInL { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cal-grid.sl-in-r, .cal-grid.sl-in-l { animation: none; } }

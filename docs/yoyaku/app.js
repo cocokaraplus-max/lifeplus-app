@@ -298,6 +298,29 @@
       (b.label ? '<em class="band-l' + (b.head ? "" : " cl") + (b.tail ? "" : " cr") + '" style="--seg:' + b.seg + '"><span>' + esc(label || "休み") + "</span></em>" : "");
   }
 
+  // lifeplus-cal-swipe-v1: カレンダーを左右にスワイプしても月を変えられるようにする（‹ › を押したのと同じ）
+  //   ★横に大きく動かしたときだけ。縦のスクロールや、日にちを押すのはこれまでどおり
+  //   ★選べない月（‹ › がうすい月）へは動かない
+  function calSwipe($cal) {
+    if ($cal._swipe) return;
+    $cal._swipe = true;
+    var x0 = 0, y0 = 0, t0 = 0, on = false;
+    $cal.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1 || !e.target.closest(".cal-grid")) { on = false; return; }
+      on = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    $cal.addEventListener("touchend", function (e) {
+      if (!on) return;
+      on = false;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Date.now() - t0 > 800 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      var btn = document.getElementById(dx < 0 ? "nm" : "pm");
+      if (!btn || btn.disabled || $cal.classList.contains("busy")) return;
+      S.swipeDir = dx < 0 ? 1 : -1;
+      btn.click();
+    }, { passive: true });
+  }
+
   function loadMonth(month) {
     var $cal = document.getElementById("cal");
     if (!$cal) return;
@@ -330,6 +353,9 @@
       if (!anyOpen) h += '<p class="empty">この月はご予約いただける日がありません。</p>';
       $cal.innerHTML = h;
       $cal.classList.remove("busy");
+      // lifeplus-cal-swipe-v1: スワイプで月を変えたときは、その向きから入ってくるように見せる
+      if (S.swipeDir) { var g = $cal.querySelector(".cal-grid"); if (g) g.classList.add(S.swipeDir > 0 ? "sl-in-r" : "sl-in-l"); S.swipeDir = 0; }
+      calSwipe($cal);
       var pm = document.getElementById("pm"), nm = document.getElementById("nm");
       if (r.prev) pm.onclick = function () { S.day = null; document.getElementById("slots").innerHTML = ""; loadMonth(r.prev); };
       if (r.next) nm.onclick = function () { S.day = null; document.getElementById("slots").innerHTML = ""; loadMonth(r.next); };
