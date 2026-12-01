@@ -1262,3 +1262,7 @@ section { padding: clamp(56px, 9vw, 120px) 0; }
   .voice-play::after { left: 22px; top: 17px; border-width: 11px 0 11px 18px; }
 }
 [data-voices-link][hidden], [data-voices-sec][hidden] { display: none !important; }
+
+/* lifeplus-baecheese-v1：アプリのサポートページの小見出し */
+.policy h3 { font-size: 17px; margin: 22px 0 6px; color: var(--navy-ink); }
+.policy h3 + p { margin-top: 0; }

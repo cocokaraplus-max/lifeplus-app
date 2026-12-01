@@ -340,7 +340,7 @@ export const CONTACT_KINDS: Record<string, string[]> = {
   day: ["見学したい", "利用について相談したい", "ケアマネジャーからの相談", "その他"],
   sekkotsu: ["交通事故のこと", "その他"],
   bodycare: ["メニューのこと", "その他"],
-  apps: ["TASUKARUについて", "導入の相談", "その他"],   // lifeplus-site-cms-v1
+  apps: ["TASUKARUについて", "導入の相談", "その他", "ばえチーズについて"],   // lifeplus-site-cms-v1
   other: ["その他"],
 };
 const BIZ_LABEL: Record<string, string> = {
