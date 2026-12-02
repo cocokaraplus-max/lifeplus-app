@@ -1964,5 +1964,38 @@
       return start();
     }, function () { showPair(""); });
   }
+  // lifeplus-admin-cal-swipe-v1: 月のカレンダー（予約の月・休み）を左右にスワイプしても月を変えられる（‹ › を押したのと同じ）
+  //   ★横に大きく動かしたときだけ。縦のスクロールや、日にちを押すのはこれまでどおり
+  //   ★押せない月（‹ › がうすい）へは動かない
+  (function () {
+    var x0 = 0, y0 = 0, t0 = 0, grid = null;
+    document.addEventListener("touchstart", function (e) {
+      grid = null;
+      if (e.touches.length !== 1) return;
+      var g = e.target && e.target.closest ? e.target.closest(".cal-grid") : null;
+      if (!g) return;
+      grid = g; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (!grid) return;
+      var g = grid; grid = null;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Date.now() - t0 > 800 || Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      var box = g.parentElement, nav = box ? box.querySelectorAll(".cal-head .cal-nav") : [];
+      if (nav.length < 2) return;
+      var btn = dx < 0 ? nav[nav.length - 1] : nav[0];
+      if (!btn || btn.disabled) return;
+      var cls = dx < 0 ? "sl-in-r" : "sl-in-l";
+      btn.click();
+      // 新しい月のカレンダーが出たら、その向きから入ってくるように見せる（読み込みを待つ月もある）
+      var tries = 0;
+      (function look() {
+        var ng = document.querySelector(".cal-grid");
+        if (ng && ng !== g && document.body.contains(ng)) { ng.classList.add(cls); return; }
+        if (++tries < 60) setTimeout(look, 50);
+      })();
+    }, { passive: true });
+  })();
+
   boot();
 })();
