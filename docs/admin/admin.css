@@ -406,3 +406,8 @@ button, a { -webkit-tap-highlight-color: rgba(29, 78, 216, .18); }
 .cal-d .band:not(.be)::after { right: 0; }
 .cal-d .band-l.cl { padding-left: 0; }
 .cal-d .band-l.cr { padding-right: 0; }
+
+/* ---------- 予約表（その日）のスワイプ（marker: lifeplus-admin-day-swipe-v1） ---------- */
+main.sl-in-r { animation: calInR .22s ease-out; }
+main.sl-in-l { animation: calInL .22s ease-out; }
+@media (prefers-reduced-motion: reduce) { main.sl-in-r, main.sl-in-l { animation: none; } }

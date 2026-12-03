@@ -2000,5 +2000,38 @@
     }, { passive: true });
   })();
 
+  // lifeplus-admin-day-swipe-v1: 予約表（その日）を左右にスワイプしても日を変えられる（‹ › を押したのと同じ。左へ＝次の日）
+  //   ★横に大きく動かしたときだけ。縦のスクロールや、予約・空き枠を押すのはこれまでどおり
+  //   ★下から出る画面（予約の中身など）・入力欄・月のカレンダーの上では動かない
+  (function () {
+    var x0 = 0, y0 = 0, t0 = 0, on = false;
+    document.addEventListener("touchstart", function (e) {
+      on = false;
+      if (A.tab !== "day" || e.touches.length !== 1 || !e.target || !e.target.closest) return;
+      var tg = e.target;
+      if (!tg.closest("main") && !tg.closest("header .day")) return;
+      if (tg.closest(".cal-grid, .sheet, input, select, textarea")) return;
+      if (!$sheet.hidden || tg.closest(".sheet")) return;   // 下から出る画面が開いているとき
+      on = true; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (!on) return;
+      on = false;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Date.now() - t0 > 800 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      var btn = document.getElementById(dx < 0 ? "dn" : "dp");
+      if (!btn) return;
+      var cls = dx < 0 ? "sl-in-r" : "sl-in-l", old = document.querySelector("main");
+      btn.click();
+      // 次の日の表が出たら、その向きから入ってくるように見せる
+      var tries = 0;
+      (function look() {
+        var m = document.querySelector("main");
+        if (m && m !== old) { m.classList.add(cls); return; }
+        if (++tries < 60) setTimeout(look, 50);
+      })();
+    }, { passive: true });
+  })();
+
   boot();
 })();

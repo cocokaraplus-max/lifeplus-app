@@ -198,3 +198,8 @@ deno run -A tests/e2e_server.ts & python3 tests/e2e_test.py      # 画面 11項�
 ## 2026-12-03 過ぎた予約も管理画面から直せる（marker: lifeplus-past-edit-v1）
 - 始まりの時間を過ぎた予約（来院の記録をまだ付けていない）にも［日時・内容を変える］。来院・直前キャンセル・無断キャンセルを付けたあとも直せる（記録はそのまま）
 - 関所の admin_reschedule は、done・no_show・late_cancel の予約も変えられる
+
+## 2026-12-04 予約表（その日）をスワイプで日送り（marker: lifeplus-admin-day-swipe-v1）
+- 管理画面の予約表（その日の表）を左右にスワイプしても日を変えられる（左へ＝次の日、右へ＝前の日。‹ › を押したのと同じ）
+- 横に大きく動かしたときだけ。縦のスクロール・予約や空き枠を押すのはこれまでどおり。下から出る画面・入力欄・月のカレンダーの上では動かない
+- テスト: tests/e2e_admin_day_swipe_test.py
