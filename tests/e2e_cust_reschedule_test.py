@@ -96,6 +96,22 @@ with sync_playwright() as p:
     cp.goto(BASE + "/yoyaku/"); expect(cp.locator(".bk").first).to_be_visible()
     first = cp.locator(".bk").first
     check("締め切りを過ぎた予約には変更のボタンが無い", first.locator("[data-change]").count() == 0 and "変更" in first.inner_text())
+    # lifeplus-past-edit-v1: 管理画面で、始まりを過ぎた予約にも［日時・内容を変える］が出る
+    ap = c.new_page(); ap.on("pageerror", lambda e: errors.append(str(e)))
+    ap.add_init_script("localStorage.setItem('u', 'hiro')")
+    subprocess.run(DB + ["""insert into bookings (customer_id, menu_id, business_id, starts_at, ends_at, block_until, status, price_yen)
+      select c.id, m.id, m.business_id, '2026-10-16T11:00:00+09:00', '2026-10-16T12:00:00+09:00', '2026-10-16T12:15:00+09:00', 'confirmed', 0
+      from customers c, menus m where c.line_user_id = 'Upat' and m.id = '%s'""" % mid], check=True)
+    ap.goto(BASE + "/admin/")
+    bk11 = ap.locator("[data-bk]").filter(has_text="11:00").first
+    expect(bk11).to_be_visible()
+    bk11.click()
+    expect(ap.get_by_text("来院されましたか？")).to_be_visible()
+    check("管理画面：過ぎた予約にも［日時・内容を変える］", ap.locator('[data-do="edit"]').count() == 1)
+    ap.locator('[data-do="edit"]').click()
+    expect(ap.get_by_role("heading", name="予約の内容を変える")).to_be_visible()
+    check("管理画面：変える画面が開く", True)
+    ap.screenshot(path=f"{SHOTS}/r05_admin_past.png")
     check("画面のエラーなし", not errors); print(errors[:3])
     b.close()
 ng = [r for r in results if r[0] == "NG"]

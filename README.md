@@ -194,3 +194,7 @@ deno run -A tests/e2e_server.ts & python3 tests/e2e_test.py      # 画面 11項�
 - 確定・確認待ちはそのまま。HIROさん（知らせを受ける人）に「変更前→変更後」を LINE で知らせる（action: reschedule）
 - 職員が管理画面で変えるときは、これまでどおりどの時間へも変えられる（admin_reschedule・admin_slots は締め切りを見ない）
 - テスト: tests/cust_reschedule_test.ts（関所 10項目）・tests/e2e_cust_reschedule_test.py（画面 14項目）
+
+## 2026-12-03 過ぎた予約も管理画面から直せる（marker: lifeplus-past-edit-v1）
+- 始まりの時間を過ぎた予約（来院の記録をまだ付けていない）にも［日時・内容を変える］。来院・直前キャンセル・無断キャンセルを付けたあとも直せる（記録はそのまま）
+- 関所の admin_reschedule は、done・no_show・late_cancel の予約も変えられる

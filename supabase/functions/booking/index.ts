@@ -1372,7 +1372,7 @@ async function handleAdmin(body: any, deps: Deps, now: Date): Promise<Record<str
             ends_at = ${at}::timestamptz + make_interval(mins => ${durMin}::int),
             block_until = ${at}::timestamptz + make_interval(mins => ${allMin}::int),
             price_yen = ${m.price_yen}, allow_overlap = ${ov}
-          where id = ${id}::uuid and status in ('pending','confirmed') returning id`;
+          where id = ${id}::uuid and status in ('pending','confirmed','done','no_show','late_cancel') returning id`;   // lifeplus-past-edit-v1: 過ぎた予約・記録を付けた予約も直せる
       } catch (e) {
         // ★ほかの予約とぶつかった（重なり止め）。重なっても入れるにしていなければここで止まる
         const msg = String((e as Error).message);

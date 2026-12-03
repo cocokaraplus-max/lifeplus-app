@@ -526,8 +526,11 @@
     } else if (b.status === "confirmed" && past) {
       h += '<p class="note">来院されましたか？</p><div class="acts">' +
         '<button class="btn mint" data-do="done">来院</button><button class="btn gray" data-do="late_cancel">直前キャンセル</button><button class="btn red" data-do="no_show">無断キャンセル</button></div>';
+      // lifeplus-past-edit-v1: 始まりの時間を過ぎた予約も、お店ではどの日時へも変えられる（遅れて来た・後ろへずらした など）
+      h += '<div class="acts"><button class="btn" data-do="edit">日時・内容を変える</button></div>';
     } else if (b.status === "done" || b.status === "no_show" || b.status === "late_cancel") {
       h += '<div class="acts"><button class="btn gray" data-do="redo">記録を付け直す</button>' + (c.hasLine && can("customers") ? '<button class="btn line" data-do="msg">LINEで連絡</button>' : "") + "</div>";
+      h += '<div class="acts"><button class="btn" data-do="edit">日時・内容を変える</button></div>';   // lifeplus-past-edit-v1: 記録を付けたあとでも直せる
     }
     if (can("customers")) h += '<button class="btn gray wide" data-do="cust">この方の情報・履歴を見る</button>';
     /* lifeplus-overlap-v2: この予約の時間（ボディケアの途中も）に、別の予約を重ねて入れる。★手入力だけ */

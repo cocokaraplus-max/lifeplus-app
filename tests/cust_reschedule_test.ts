@@ -100,6 +100,16 @@ Deno.test({ name: "お客さまが予約の日時を変える", sanitizeOps: fal
       eq((await sql`select starts_at from bookings where id = ${A}`)[0].starts_at.toISOString(), at("2026-10-16", "13:45"));
     });
 
+    await t.step("過ぎた予約・来院を付けた予約も、管理画面から日時を直せる（lifeplus-past-edit-v1）", async () => {
+      const past = (await sql`insert into bookings (customer_id, menu_id, business_id, starts_at, ends_at, block_until, status, price_yen)
+        select c.id, ${m60}::uuid, 'bodycare', ${at("2026-10-16", "10:00")}::timestamptz, ${at("2026-10-16", "11:00")}::timestamptz, ${at("2026-10-16", "11:15")}::timestamptz, 'done', 0
+        from customers c where line_user_id = 'Usue' returning id`)[0].id;
+      const r = await call("hiro", { action: "admin_reschedule", bookingId: past, menuId: m60, startsAt: at("2026-10-16", "10:30") });
+      eq(r.ok, true);
+      const b = (await sql`select starts_at, status from bookings where id = ${past}`)[0];
+      eq([b.starts_at.toISOString(), b.status], [at("2026-10-16", "10:30"), "done"]);   // 記録（来院）はそのまま
+    });
+
     await t.step("一覧に menuId が入る（同じメニューで日時を選び直すため）", async () => {
       const r = await call("pat", { action: "init" });
       eq(((r.bookings as Any[])[0]).menuId, m60);
