@@ -294,6 +294,7 @@ async function settings(sql: Sql) {
   const r = await ruleOf(sql);   // lifeplus-cancel-rule-v1
   return {
     leadMinutes: Number(m.lead_minutes ?? 60),
+    leadText: minText(Number(m.lead_minutes ?? 60)),   // lifeplus-cust-reschedule-v1: 「今から2時間より後」の言葉
     horizonDays: Number(m.horizon_days ?? 60),
     cancelMinutes: r.cancelMinutes, cancelText: r.cancelText, cancelNotice: r.cancelNotice,
   };
@@ -302,7 +303,7 @@ async function settings(sql: Sql) {
 async function myBookings(sql: Sql, customerId: string, now: Date) {
   const cutoff = now.getTime() + (await ruleOf(sql)).cancelMinutes * 60000;   // lifeplus-cancel-rule-v1
   const rows = await sql`
-    select b.id, b.starts_at, b.ends_at, b.status, b.price_yen,
+    select b.id, b.starts_at, b.ends_at, b.status, b.price_yen, b.menu_id,
            m.name as menu_name, m.duration_min, bz.name as business_name, bz.id as business_id
     from bookings b
     join menus m on m.id = b.menu_id
@@ -323,6 +324,7 @@ async function myBookings(sql: Sql, customerId: string, now: Date) {
       status: r.status,
       priceYen: r.price_yen,
       menuName: r.menu_name,
+      menuId: r.menu_id,   // lifeplus-cust-reschedule-v1: 同じメニューのまま日時を変えるのに使う
       businessId: r.business_id,
       businessName: r.business_name,
       canCancel: s.getTime() >= cutoff,   // lifeplus-cancel-rule-v1: 締め切りを過ぎたら、お客さまは取り消せない
@@ -792,6 +794,29 @@ async function runAdmin(me: Me, body: any, deps: Deps, now: Date): Promise<Recor
   return out;
 }
 
+// ---------- お客さまが日時を変えるとき（marker: lifeplus-cust-reschedule-v1） ----------
+//   ★空き枠を出すときは、変えようとしている自分の予約を【無いものとして】数える。
+//     そうしないと、自分の予約が自分のじゃまをして、前後の近い時間（30分ずらす等）に動かせない。
+//   ★やり方：取引の中で、その予約をいったん「取り消し」にして空き枠を調べ、最後に取引ごと戻す（何も残らない）。
+const UNDO = Symbol("undo");
+// deno-lint-ignore no-explicit-any
+async function withoutMine<T>(sql: Sql, customerId: string, id: string, fn: (tx: any) => Promise<T>): Promise<T> {
+  let out: T | undefined;
+  try {
+    // deno-lint-ignore no-explicit-any
+    await sql.begin(async (tx: any) => {
+      const r = await tx`update bookings set status = 'cancelled'
+        where id = ${id}::uuid and customer_id = ${customerId} and status in ('pending','confirmed') returning id`;
+      if (!r.length) throw new ApiError("booking_not_found", 404);
+      out = await fn(tx);
+      throw UNDO;
+    });
+  } catch (e) {
+    if (e !== UNDO) throw e;
+  }
+  return out as T;
+}
+
 // ---------- 本体 ----------
 // deno-lint-ignore no-explicit-any
 export async function handle(body: any, deps: Deps): Promise<Record<string, unknown>> {
@@ -848,6 +873,13 @@ export async function handle(body: any, deps: Deps): Promise<Record<string, unkn
 
   const cust = await getOrCreateCustomer(sql, who);
   if (cust.is_blocked) throw new ApiError("customer_blocked", 403);
+
+  // lifeplus-cust-reschedule-v1: 日時を変えるときのカレンダー・時間は、自分の予約を無いものとして出す
+  const changeId = str(body.changeId, 40);
+  if ((body.action === "month" || body.action === "slots") && changeId && !body._asIfMoved) {
+    if (!UUID_RE.test(changeId)) throw new ApiError("booking_not_found", 404);
+    return await withoutMine(sql, cust.id, changeId, (tx) => handle({ ...body, _asIfMoved: true }, { ...deps, sql: tx }));
+  }
 
   switch (body.action) {
     // 最初に開いたとき：登録内容・メニュー・自分の予約
@@ -1072,6 +1104,57 @@ export async function handle(body: any, deps: Deps): Promise<Record<string, unkn
         throw new ApiError(exists.length ? "cancel_too_late" : "booking_not_found");
       }
       return { bookings: await myBookings(sql, cust.id, now) };
+    }
+
+    // lifeplus-cust-reschedule-v1: お客さまが日時を変える（メニューはそのまま）
+    //   ★変えられるのは、取り消しの締め切りより前の予約だけ（取り消しと同じ線。過ぎたら LINE のトークかお電話で）
+    //   ★変えた先は、ふつうの予約と同じ空き枠から（予約の締め切り＝今から2時間より後など、設定どおり）。
+    //     職員が管理画面で変えるときは、この線は無い（admin_reschedule。どの時間へも変えられる）
+    //   ★確定・確認待ちはそのまま。HIROさんに LINE で知らせる
+    case "reschedule": {
+      const id = str(body.bookingId, 40);
+      const t = Date.parse(str(body.startsAt, 40));
+      if (!UUID_RE.test(id)) throw new ApiError("booking_not_found", 404);
+      if (Number.isNaN(t)) throw new ApiError("slot_not_available", 409);
+      const st = await settings(sql);
+      const cur = await sql`
+        select b.id, b.menu_id, b.starts_at, b.status, m.name as menu_name, m.duration_min, m.buffer_after_min
+        from bookings b join menus m on m.id = b.menu_id
+        where b.id = ${id}::uuid and b.customer_id = ${cust.id} and b.status in ('pending','confirmed')`;
+      if (!cur.length) throw new ApiError("booking_not_found", 404);
+      const c = cur[0], oldAt = c.starts_at as Date;
+      if (oldAt.getTime() < now.getTime() + st.cancelMinutes * 60000) throw new ApiError("change_too_late", 409);
+      const at = new Date(t).toISOString();
+      if (new Date(t).getTime() === oldAt.getTime()) return { booking: null, bookings: await myBookings(sql, cust.id, now), same: true };
+      const durMin = Number(c.duration_min), allMin = durMin + Number(c.buffer_after_min);
+      try {
+        // deno-lint-ignore no-explicit-any
+        await sql.begin(async (tx: any) => {
+          // 自分の予約をいったん外して、変えた先が空いているかを、ふつうの予約と同じ決まりで確かめる
+          await tx`update bookings set status = 'cancelled' where id = ${id}::uuid`;
+          const ok = await tx`select 1 from lp_available_slots(${jstDate(new Date(t))}::date, ${c.menu_id}::uuid)
+            where starts_at = ${at}::timestamptz`;
+          if (!ok.length) throw new ApiError("slot_not_available", 409);
+          await tx`update bookings set status = ${c.status},
+              starts_at = ${at}::timestamptz,
+              ends_at = ${at}::timestamptz + make_interval(mins => ${durMin}::int),
+              block_until = ${at}::timestamptz + make_interval(mins => ${allMin}::int)
+            where id = ${id}::uuid`;
+        });
+      } catch (e) {
+        if (e instanceof ApiError) throw e;
+        const msg = String((e as Error).message);
+        if ((e as { code?: string }).code === "23P01" || msg.includes("bookings_no_overlap")) throw new ApiError("slot_not_available", 409);
+        throw e;
+      }
+      const mine = await myBookings(sql, cust.id, now);
+      const bk = mine.find((b: { id: unknown }) => b.id === id) ?? null;
+      const od = jstDate(oldAt), nd = jstDate(new Date(t));
+      const wd = (d: string) => WEEKDAYS[new Date(d + "T00:00:00Z").getUTCDay()];
+      await tellAdmin(deps,
+        `【予約の日時の変更】\n変更前 ${od.slice(5).replace("-", "/")}（${wd(od)}）${jstTime(oldAt)}〜\n変更後 ${nd.slice(5).replace("-", "/")}（${wd(nd)}）${jstTime(new Date(t))}〜\n${c.menu_name}` +
+        (c.status === "pending" ? "（確認待ち）" : "") + `\n${contactLine(cust)}`);
+      return { booking: bk, bookings: mine };
     }
 
     default:

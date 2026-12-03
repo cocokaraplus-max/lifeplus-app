@@ -16,6 +16,7 @@
     from: null,          // カレンダーの月（YYYY-MM）
     day: null,           // 選んだ日
     afterProfile: null,  // 登録が済んだら戻る先
+    change: null,        // lifeplus-cust-reschedule-v1: 日時を変えている予約（null なら新しい予約）
   };
 
   // 接骨院の保険についてのお知らせ（marker: mominoki-insurance-note-v1）
@@ -38,6 +39,7 @@
     too_many_bookings: "ご予約は3件までお取りいただけます。先に来院されてから、次のご予約をお願いします。",
     booking_not_found: "このご予約は見つかりませんでした。",
     cancel_too_late: "直前のため、ページからは取り消せません。LINEのトークでお知らせください。",
+    change_too_late: "直前のため、ページからは日時を変更できません。LINEのトークかお電話でお知らせください。",   // lifeplus-cust-reschedule-v1
     bad_request: "うまく送れませんでした。もう一度お試しください。",
     server_error: "うまく送れませんでした。少し時間をおいてお試しください。",
     network: "通信がうまくいきませんでした。電波の良いところでもう一度お試しください。",
@@ -121,8 +123,9 @@
           '<div class="what">' + esc(b.businessName) + "　" + esc(b.menuName) + "</div>" +
           (b.status === "pending" ? '<div class="what">確定したらLINEでお知らせします。</div>' : "") +
           (b.canCancel === false   // lifeplus-cancel-rule-v1: 取り消しの締め切りを過ぎたら、ボタンは出さない
-            ? '<div class="late-note">取り消しの締め切り（開始の' + esc(cancelText()) + '前）を過ぎました。<br>取り消すときは、LINEのトークかお電話でお知らせください。</div>'
-            : '<div class="actions"><button class="btn danger" data-cancel="' + esc(b.id) + '">このご予約を取り消す</button></div>') +
+            ? '<div class="late-note">取り消し・変更の締め切り（開始の' + esc(cancelText()) + '前）を過ぎました。<br>取り消し・変更は、LINEのトークかお電話でお知らせください。</div>'
+            : '<div class="actions"><button class="btn ghost sm" data-change="' + esc(b.id) + '">日時を変更する</button>' +   // lifeplus-cust-reschedule-v1
+              '<button class="btn danger" data-cancel="' + esc(b.id) + '">このご予約を取り消す</button></div>') +
           "</div>";
       });
     }
@@ -137,6 +140,61 @@
     Array.prototype.forEach.call($app.querySelectorAll("[data-cancel]"), function (btn) {
       btn.onclick = function () { cancel(btn.getAttribute("data-cancel")); };
     });
+    Array.prototype.forEach.call($app.querySelectorAll("[data-change]"), function (btn) {
+      btn.onclick = function () { startChange(btn.getAttribute("data-change")); };
+    });
+  }
+
+  // ---------- 日時の変更（marker: lifeplus-cust-reschedule-v1） ----------
+  //   ★メニューはそのまま、日と時間だけを選び直す。カレンダーと時間はふつうの予約と同じ画面を使う
+  //   ★選べるのは、ふつうの予約と同じ空き枠（今から2時間より後など、お店の決まりどおり）。自分の今の予約の時間は空いているものとして出る
+  function startChange(id) {
+    var b = (S.data.bookings || []).filter(function (x) { return x.id === id; })[0];
+    if (!b) return;
+    var m = (S.data.menus || []).filter(function (x) { return x.id === b.menuId; })[0];
+    if (!m) { toast("このメニューは現在ページから変更できません。LINEのトークでお知らせください。"); return; }
+    S.change = b; S.menu = m; S.business = bizOf(b.businessId) || { id: b.businessId, name: b.businessName };
+    S.slot = null; S.from = b.date.slice(0, 7); S.day = null;
+    chooseTime();
+  }
+  function leadText() { var st = (S.data && S.data.settings) || {}; return st.leadText || ""; }
+  function changeConfirm() {
+    var b = S.change;
+    var h = '<button class="back" id="back">← もどる</button>' + "<h2>この日時に変更しますか？</h2>" +
+      '<div class="card summary"><dl>' +
+      "<dt>メニュー</dt><dd>" + esc(b.businessName) + "　" + esc(b.menuName) + "</dd>" +
+      '<dt>変更前</dt><dd class="was">' + md(b.date) + "（" + esc(b.weekday) + "）" + esc(b.time) + "〜</dd>" +
+      '<dt>変更後</dt><dd class="now">' + md(S.slot.date) + "（" + esc(S.slot.weekday) + "）" + esc(S.slot.time) + "〜</dd>" +
+      "</dl></div>" +
+      (b.status === "pending" ? '<div class="info">確認待ちのご予約です。変更後も確認待ちのままで、<br>確定したらLINEでお知らせします。</div>' : "") +
+      policyHtml() +
+      '<button class="btn" id="go">この日時に変更する</button>';
+    view(h);
+    document.getElementById("back").onclick = function () { chooseTime(); };
+    document.getElementById("go").onclick = function () {
+      var btn = this; btn.disabled = true; btn.textContent = "送っています…";
+      api("reschedule", { bookingId: b.id, startsAt: S.slot.startsAt }).then(function (r) {
+        S.data.bookings = r.bookings;
+        S.change = null;
+        changed(r.booking);
+      }, function (e) {
+        var code = fail(e);
+        if (code === "slot_not_available") { chooseTime(); return; }
+        if (code === "change_too_late" || code === "booking_not_found") { S.change = null; home(); return; }
+        btn.disabled = false; btn.textContent = "この日時に変更する";
+      });
+    };
+  }
+  function changed(b) {
+    var h = '<div class="card center">' +
+      '<div class="ok-mark' + (b && b.status === "confirmed" ? " confirmed" : "") + '" aria-hidden="true"></div>' +
+      "<h2>ご予約の日時を変更しました</h2>" +
+      (b ? "<p><b>" + md(b.date) + "（" + esc(b.weekday) + "）" + esc(b.time) + "〜</b><br>" + esc(b.businessName) + "　" + esc(b.menuName) + "</p>" : "") +
+      (b && b.status === "pending" ? "<p>確定したらLINEでお知らせします。</p>" : "<p>当日お待ちしております。</p>") +
+      "</div>" + policyHtml() +
+      '<button class="btn" id="close">ご予約の状況へ</button>';
+    view(h);
+    document.getElementById("close").onclick = function () { home(); };
   }
 
   // lifeplus-cancel-rule-v1: キャンセルの案内（管理画面で書いた文。空なら出さない）
@@ -209,7 +267,7 @@
 
   // ---------- 予約の流れ ----------
   function startBooking() {
-    S.business = S.menu = S.slot = null; S.symptoms = []; S.from = null;
+    S.business = S.menu = S.slot = null; S.symptoms = []; S.from = null; S.change = null;   // lifeplus-cust-reschedule-v1
     if (!S.data.profile.complete) { S.afterProfile = chooseBusiness; profile(); return; }
     chooseBusiness();
   }
@@ -261,13 +319,22 @@
   var MARK = { open: "○", few: "△", full: "×", off: "休", out: "" };
   function chooseTime() {
     var single = S.data.menus.filter(function (m) { return m.businessId === S.business.id; }).length === 1;
-    view('<button class="back" id="back">← もどる</button>' + steps(3) +
-      "<h2>ご希望の日をお選びください</h2>" +
-      '<p class="lead">' + esc(S.menu.name) + "（" + S.menu.durationMin + "分）</p>" + mominokiNote() +
+    var ch = S.change;   // lifeplus-cust-reschedule-v1: 日時を変えているとき
+    view('<button class="back" id="back">← もどる</button>' + (ch ? "" : steps(3)) +
+      (ch ? "<h2>変更後の日をお選びください</h2>" +
+            '<div class="card chg-now"><span class="chg-l">いまのご予約</span><b>' + md(ch.date) + "（" + esc(ch.weekday) + "）" + esc(ch.time) + "〜</b>" +
+            '<span class="chg-m">' + esc(ch.menuName) + "</span></div>" +
+            (leadText() ? '<p class="lead">変更できるのは、今から' + esc(leadText()) + "より後の時間です。</p>" : "")
+          : "<h2>ご希望の日をお選びください</h2>" +
+            '<p class="lead">' + esc(S.menu.name) + "（" + S.menu.durationMin + "分）</p>" + mominokiNote()) +
       '<div class="card cal-card" id="cal"><div class="loading small-loading"><div class="spinner" aria-hidden="true"></div></div></div>' +
       '<div class="cal-key"><span>○ 空きあり</span><span>△ 残りわずか</span><span>× 満席</span><span>休 お休み</span></div>' +
       '<div id="slots"></div>');
-    document.getElementById("back").onclick = function () { S.from = null; S.day = null; if (single) chooseBusiness(); else chooseMenu(); };
+    document.getElementById("back").onclick = function () {
+      S.from = null; S.day = null;
+      if (ch) { S.change = null; home(); return; }   // lifeplus-cust-reschedule-v1
+      if (single) chooseBusiness(); else chooseMenu();
+    };
     loadMonth(S.from);
   }
 
@@ -325,7 +392,7 @@
     var $cal = document.getElementById("cal");
     if (!$cal) return;
     $cal.classList.add("busy");
-    api("month", { menuId: S.menu.id, month: month }).then(function (r) {
+    api("month", { menuId: S.menu.id, month: month, changeId: S.change ? S.change.id : undefined }).then(function (r) {   // lifeplus-cust-reschedule-v1
       S.from = r.month;
       // lifeplus-closure-notice-v1: お盆・年末年始などのお休みのお知らせ（カレンダーの上）
       var nt = (r.notices || []).length ? '<div class="cal-notice" role="note"><b class="cal-notice-h">お休みのお知らせ</b><ul>' +
@@ -374,7 +441,7 @@
   function loadSlots(date, quiet) {
     var $s = document.getElementById("slots");
     $s.innerHTML = '<div class="loading small-loading"><div class="spinner" aria-hidden="true"></div></div>';
-    api("slots", { menuId: S.menu.id, date: date }).then(function (r) {
+    api("slots", { menuId: S.menu.id, date: date, changeId: S.change ? S.change.id : undefined }).then(function (r) {   // lifeplus-cust-reschedule-v1
       var h = '<div class="day" id="dayslots"><div class="day-head"><span class="day-date">' + md(r.date) + "</span>" +
         '<span class="day-wd' + (r.weekday === "土" ? " sat" : r.weekday === "日" ? " sun" : "") + '">（' + esc(r.weekday) + "）</span>" +
         '<span class="day-full">時間をお選びください</span></div>';
@@ -382,6 +449,8 @@
       else {
         h += '<div class="times">';
         r.slots.forEach(function (sl) {
+          // lifeplus-cust-reschedule-v1: いまのご予約の時間は、印を付けて押せないようにする
+          if (S.change && sl.startsAt === S.change.startsAt) { h += '<button class="time cur" disabled>' + esc(sl.time) + "<small>いまの時間</small></button>"; return; }
           h += '<button class="time" data-at="' + esc(sl.startsAt) + '" data-time="' + esc(sl.time) + '">' + esc(sl.time) + "</button>";
         });
         h += "</div>";
@@ -390,6 +459,7 @@
       Array.prototype.forEach.call($s.querySelectorAll("[data-at]"), function (btn) {
         btn.onclick = function () {
           S.slot = { startsAt: btn.getAttribute("data-at"), time: btn.getAttribute("data-time"), date: r.date, weekday: r.weekday };
+          if (S.change) { changeConfirm(); return; }   // lifeplus-cust-reschedule-v1
           chooseSymptoms();
         };
       });
