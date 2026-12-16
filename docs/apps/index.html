@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="../site.css?v=20261028ph">
 <!-- lifeplus-seo-v1 -->
 <link rel="canonical" href="https://lifeplusllc.com/apps/">
-<style>/* lifeplus-works-fq-v1: 制作実績（つながるフェスタ） */
+<style>/* lifeplus-works-fq-v2: 制作実績（つながるフェスタ） */
 .works { background: #1f2330; color: #fff; overflow: hidden; }
 .works .sec-head .en { color: #f2e200; }
 .works .sec-head h2 { color: #fff; }
@@ -66,6 +66,30 @@
   .wk-facts > div:last-child { border-bottom: 0; }
   .wk-facts dt { flex: 0 0 4.5em; margin: 0; }
   .wk-feat { grid-template-columns: 1fr; }
+}
+/* 326さんのキャラクター */
+.wk-326 { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 5vw, 72px); align-items: center; margin: clamp(72px, 9vw, 120px) 0 0; padding: clamp(28px, 4vw, 56px); border-radius: 28px; background: #f2e200; color: #1f2330; row-gap: 28px; }
+.wk-326 .who { position: relative; margin: 0; text-align: center; }
+.wk-326 .who::before { content: ""; position: absolute; inset: 8% 4% 14%; border-radius: 50%; background: #fff; }
+.wk-326 .who img { position: relative; display: block; width: min(100%, 320px); height: auto; margin: 0 auto; filter: drop-shadow(0 14px 18px #0003); }
+.wk-326 .who figcaption { position: relative; display: inline-block; margin-top: -8px; padding: 8px 18px; border-radius: 999px; background: #1f2330; color: #fff; font-family: var(--head); font-weight: 700; font-size: 16px; }
+.wk-326 .who figcaption small { display: block; font-size: 12px; font-weight: 500; color: #f2e200; }
+.wk-326 .bub { position: absolute; z-index: 2; top: 0; right: -4%; padding: 10px 14px; border-radius: 16px; background: #fff; border: 3px solid #1f2330; font-family: var(--head); font-weight: 900; font-size: 15px; line-height: 1.35; transform: rotate(6deg); }
+.wk-326 .kick { margin: 0 0 10px; font: 700 14px/1 var(--en); letter-spacing: .14em; }
+.wk-326 h3 { margin: 0 0 18px; font-family: var(--head); font-weight: 900; font-size: clamp(24px, 3.1vw, 40px); line-height: 1.35; word-break: auto-phrase; }
+.wk-326 h3 .nw { white-space: nowrap; }
+.wk-326 h3 .big { font-family: var(--en); font-weight: 500; font-size: 1.5em; letter-spacing: .02em; }
+.wk-326 p.t { margin: 0; font-size: clamp(15px, 1.4vw, 17px); line-height: 1.9; }
+.wk-326 p.t b { background: linear-gradient(transparent 60%, #fff 60%); }
+.wk-chars { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; align-items: end; margin: 8px 0 0; padding: 18px 12px 12px; list-style: none; border-radius: 20px; background: #fff; }
+.wk-chars li { margin: 0; text-align: center; }
+.wk-chars img { display: block; width: auto; max-width: 100%; height: clamp(70px, 9vw, 120px); margin: 0 auto; object-fit: contain; }
+.wk-chars-cap { grid-column: 1 / -1; margin: -4px 0 0; font-size: 13px; text-align: right; }
+@media (max-width: 860px) {
+  .wk-326 { grid-template-columns: 1fr; }
+  .wk-326 .who img { width: min(70%, 260px); }
+  .wk-chars { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 16px; }
+  .wk-chars img { height: 92px; }
 }
 </style>
 </head>
@@ -136,10 +160,10 @@
   </div>
 </section>
 
-<section class="works" id="works"><!-- lifeplus-works-fq-v1 -->
+<section class="works" id="works"><!-- lifeplus-works-fq-v2 -->
   <div class="wrap">
     <div class="sec-head"><span class="en">Works</span><h2>制作実績</h2></div>
-    <ul class="wk-tag"><li>WORKS 01</li><li>2026.12.13 開催</li><li>公式サイト・イベントアプリ</li></ul>
+    <ul class="wk-tag"><li>WORKS 01</li><li>2026.12.13 開催</li><li>公式サイト・イベントアプリ</li><li>キャラクター：326さん</li></ul>
     <h3 class="wk-title">来場者 約1,500人規模の福祉イベント<br><em>「つながるフェスタ2026」</em>の<br>公式サイトとアプリをまるごと開発</h3>
     <p class="wk-lead">豊田市社会福祉協議会が主催する「つながるフェスタ2026」（会場：豊田市福祉センター）で、実行委員のアプリ担当として、公式ホームページと当日のイベントアプリを、企画から開発まで担当しました。来場者はスマホで会場をめぐり、QRを読んでクエストを達成し、診断・図鑑・ガチャを楽しむ。受付・本部・大抽選会の画面まで、イベントの仕組みをひとつにつなげています。</p>
     <div class="wk-stage">
@@ -150,6 +174,25 @@
         <figure class="wk-phone"><div class="scr"><img src="../img/ph/fq-zukan.jpg" alt="キャラクター図鑑の画面。会場のQRを読んでキャラクターを集める" width="600" height="1022" loading="lazy"></div><figcaption><b>キャラクター図鑑</b>会場をまわってキャラクターを集め、コンプリートを目指します。</figcaption></figure>
         <figure class="wk-phone"><div class="scr"><img src="../img/ph/fq-slot.jpg" alt="ガチャ（スロット）の画面。キャラクターがそろうと景品が当たる" width="600" height="1022" loading="lazy"></div><figcaption><b>ガチャ・引換券</b>当たりはアプリの中の引換券に。受付で景品と交換します。</figcaption></figure>
       </div>
+    </div>
+    <div class="wk-326">
+      <figure class="who"><span class="bub">キャラクター<br>デザイン！</span><img src="../img/ph/fq-326.png" alt="326（ナカムラミツル）さんのキャラクター（ご本人をモデルにしたイラスト）" width="304" height="460" loading="lazy"><figcaption><small>イラストレーター</small>326（ナカムラミツル）さん</figcaption></figure>
+      <div>
+        <p class="kick">CHARACTER DESIGN</p>
+        <h3><span class="nw">キャラクターデザインは、</span><br><span class="nw">あの「19（ジューク）」の</span><br><span class="big">326</span>さん</h3>
+        <p class="t">フォークデュオ「19（ジューク）」の元メンバーで、人気カードゲーム『ito』のイラストも手がけるイラストレーター・326（ナカムラミツル）さん。<b>アプリや公式サイトに登場するキャラクターは、326さんが描いてくださったもの</b>です。イラストや企画づくりにご協力いただき、イベントの最後にはスペシャルトークショーも開催されました。</p>
+      </div>
+      <ul class="wk-chars" aria-label="アプリに登場する326さんのキャラクター">
+        <li><img src="../img/ph/fq-ch-green.webp" alt="" width="207" height="280" loading="lazy"></li>
+        <li><img src="../img/ph/fq-ch-pink.webp" alt="" width="166" height="280" loading="lazy"></li>
+        <li><img src="../img/ph/fq-ch-train.webp" alt="" width="186" height="280" loading="lazy"></li>
+        <li><img src="../img/ph/fq-ch-rocket2.webp" alt="" width="220" height="280" loading="lazy"></li>
+        <li><img src="../img/ph/fq-ch-braid.webp" alt="" width="197" height="280" loading="lazy"></li>
+        <li><img src="../img/ph/fq-ch-wood.webp" alt="" width="213" height="280" loading="lazy"></li>
+        <li><img src="../img/ph/fq-ch-float.webp" alt="" width="271" height="280" loading="lazy"></li>
+        <li><img src="../img/ph/fq-ch-beard.webp" alt="" width="222" height="280" loading="lazy"></li>
+      </ul>
+      <p class="wk-chars-cap">キャラクターイラスト ©326（ご本人の許諾のうえ掲載）</p>
     </div>
     <dl class="wk-facts">
       <div><dt>開催日</dt><dd>2026年12月13日（日）</dd></div>
@@ -167,7 +210,7 @@
     </ul>
     <div class="wk-foot">
       <a class="btn" href="https://festa.lifeplusllc.com/" target="_blank" rel="noopener">公式サイトを見る</a>
-      <small>主催：豊田市社会福祉協議会<br>キャラクター：326（ナカムラミツル）さん（許諾のうえ使用）</small>
+      <small>主催：豊田市社会福祉協議会<br>キャラクターイラスト：326（ナカムラミツル）さん（許諾のうえ使用）</small>
     </div>
   </div>
 </section>
